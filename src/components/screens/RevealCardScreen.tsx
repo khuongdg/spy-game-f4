@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Eye, Sparkles, Hand } from 'lucide-react';
 import { useGameStore } from '@/store/useGameStore';
@@ -18,9 +18,56 @@ export function RevealCardScreen() {
   const confirmCardViewed = useGameStore((s) => s.confirmCardViewed);
 
   const [isHolding, setIsHolding] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const currentPlayer = players[currentRevealIndex];
   const isLastPlayer = currentRevealIndex + 1 >= players.length;
+
+  const handleHoldStart = useCallback(() => {
+    setIsHolding((prev) => {
+      if (!prev) {
+        soundFX.flip(soundEnabled);
+        if (!hasViewedCurrentCard) {
+          markCardViewed();
+        }
+      }
+      return true;
+    });
+  }, [soundEnabled, hasViewedCurrentCard, markCardViewed]);
+
+  const handleHoldEnd = useCallback(() => {
+    setIsHolding(false);
+  }, []);
+
+  // Attach non-passive touchstart so iOS Safari never triggers text selection / copy callout
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+
+    const onTouchStart = (e: TouchEvent) => {
+      e.preventDefault();
+      handleHoldStart();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      e.preventDefault();
+      handleHoldEnd();
+    };
+    const onContextMenu = (e: Event) => {
+      e.preventDefault();
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: false });
+    el.addEventListener('touchend', onTouchEnd, { passive: false });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: false });
+    el.addEventListener('contextmenu', onContextMenu);
+
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+      el.removeEventListener('contextmenu', onContextMenu);
+    };
+  }, [handleHoldStart, handleHoldEnd]);
 
   if (!currentPlayer || !currentKeywordPair) return null;
 
@@ -30,24 +77,8 @@ export function RevealCardScreen() {
       ? currentKeywordPair.spyWord
       : currentKeywordPair.civilianWord;
 
-  const handleHoldStart = () => {
-    if (!isHolding) {
-      setIsHolding(true);
-      soundFX.flip(soundEnabled);
-      if (!hasViewedCurrentCard) {
-        markCardViewed();
-      }
-    }
-  };
-
-  const handleHoldEnd = () => {
-    if (isHolding) {
-      setIsHolding(false);
-    }
-  };
-
   return (
-    <div className="min-h-dvh w-full bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 flex flex-col items-center justify-center p-4">
+    <div className="min-h-dvh w-full bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 flex flex-col items-center justify-center p-4 no-touch-callout">
       <div className="w-full max-w-md flex flex-col items-center justify-between min-h-[580px] py-4">
         {/* Header */}
         <div className="text-center space-y-2">
@@ -65,26 +96,18 @@ export function RevealCardScreen() {
         {/* 3D Press & Hold Card */}
         <div className="w-full max-w-[290px] my-6 perspective-1000">
           <motion.div
+            ref={cardRef}
             onPointerDown={handleHoldStart}
             onPointerUp={handleHoldEnd}
             onPointerLeave={handleHoldEnd}
             onPointerCancel={handleHoldEnd}
-            onTouchStart={(e) => {
-              e.preventDefault();
-              handleHoldStart();
-            }}
-            onTouchEnd={(e) => {
-              e.preventDefault();
-              handleHoldEnd();
-            }}
-            onTouchCancel={handleHoldEnd}
             onContextMenu={(e) => e.preventDefault()}
             animate={{ rotateY: isHolding ? 180 : 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
             className="relative w-full h-80 preserve-3d cursor-pointer no-touch-callout"
           >
             {/* Front Face (Face-Down Secret Card) */}
-            <div className="absolute inset-0 backface-hidden rounded-3xl bg-gradient-to-br from-slate-800 via-indigo-900 to-slate-800 border-4 border-emerald-400/70 shadow-[0_0_35px_rgba(16,185,129,0.25)] flex flex-col items-center justify-center p-6 text-center">
+            <div className="pointer-events-none absolute inset-0 backface-hidden rounded-3xl bg-gradient-to-br from-slate-800 via-indigo-900 to-slate-800 border-4 border-emerald-400/70 shadow-[0_0_35px_rgba(16,185,129,0.25)] flex flex-col items-center justify-center p-6 text-center">
               <div className="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400/60 flex items-center justify-center mb-5">
                 <Eye className="w-10 h-10 text-emerald-300" />
               </div>
@@ -98,7 +121,7 @@ export function RevealCardScreen() {
             </div>
 
             {/* Back Face (Revealed Keyword or Mr. White) */}
-            <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-gradient-to-br from-amber-50 via-white to-sky-50 border-4 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.45)] flex flex-col items-center justify-center p-6 text-center">
+            <div className="pointer-events-none absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-gradient-to-br from-amber-50 via-white to-sky-50 border-4 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.45)] flex flex-col items-center justify-center p-6 text-center">
               {isMrWhite ? (
                 <>
                   <MrWhiteGhost className="mb-3" />

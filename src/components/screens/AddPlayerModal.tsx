@@ -118,7 +118,9 @@ export function AddPlayerModal({ onClose }: { onClose: () => void }) {
               type="submit"
               variant="green"
               size="md"
+              fullWidth={false}
               disabled={!name.trim()}
+              className="flex-1 min-w-0"
             >
               Xác nhận thêm
             </GlossyButton>
@@ -129,7 +131,7 @@ export function AddPlayerModal({ onClose }: { onClose: () => void }) {
                 size="md"
                 fullWidth={false}
                 onClick={onClose}
-                className="shrink-0 px-5"
+                className="px-5"
               >
                 Xong
               </GlossyButton>

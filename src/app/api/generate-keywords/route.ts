@@ -20,6 +20,24 @@ function shuffleSwapPairs(pairs: KeywordPair[]): KeywordPair[] {
   });
 }
 
+function isPureVietnamese(word: string): boolean {
+  const trimmed = word.trim();
+  if (!trimmed) return false;
+  // Reject letters not in the Vietnamese alphabet
+  if (/[fjwz]/i.test(trimmed)) return false;
+  const hasDiacritic = /[\u00C0-\u1EF9]/.test(trimmed);
+  // Reject single-word ASCII loanwords (e.g., "Hiking", "Laptop", "Camping")
+  if (!trimmed.includes(' ') && !hasDiacritic) return false;
+  // Reject multi-word ASCII phrases without any Vietnamese diacritics that use common English tokens
+  if (
+    !hasDiacritic &&
+    /\b\w*(ing|tion|ment|ship|ness|able|oo|ee|sh|ck)\b/i.test(trimmed)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function sanitizePairs(raw: unknown): KeywordPair[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -28,8 +46,8 @@ function sanitizePairs(raw: unknown): KeywordPair[] {
         Boolean(p) &&
         typeof (p as KeywordPair).civilianWord === 'string' &&
         typeof (p as KeywordPair).spyWord === 'string' &&
-        (p as KeywordPair).civilianWord.trim() !== '' &&
-        (p as KeywordPair).spyWord.trim() !== '' &&
+        isPureVietnamese((p as KeywordPair).civilianWord) &&
+        isPureVietnamese((p as KeywordPair).spyWord) &&
         (p as KeywordPair).civilianWord.trim().toLowerCase() !==
           (p as KeywordPair).spyWord.trim().toLowerCase()
     )
@@ -232,15 +250,15 @@ export async function POST(req: Request) {
 
   const topicInstruction =
     topic === 'Ngẫu nhiên'
-      ? 'Hãy tự chọn ngẫu nhiên 5 chủ đề đa dạng, thú vị khác nhau (ví dụ: đời sống, giải trí, thiên nhiên, công nghệ, thể thao, ẩm thực, địa danh...) — mỗi cặp từ khóa thuộc một chủ đề bất kỳ.'
-      : `Hãy tạo chính xác 5 cặp từ khóa tiếng Việt thú vị thuộc chủ đề: "${topic}".`;
+      ? 'Hãy tự chọn ngẫu nhiên 6 chủ đề đa dạng, thú vị khác nhau (ví dụ: đời sống, giải trí, thiên nhiên, công nghệ, thể thao, ẩm thực, địa danh...) — mỗi cặp từ khóa thuộc một chủ đề bất kỳ.'
+      : `Hãy tạo chính xác 6 cặp từ khóa tiếng Việt thú vị thuộc chủ đề: "${topic}".`;
 
   const systemInstruction = `Bạn là chuyên gia thiết kế từ khóa cho trò chơi suy luận xã hội Undercover / Spyfall bằng tiếng Việt.
 Quy tắc bắt buộc cho từng cặp từ khóa (civilianWord, spyWord):
 1. Hai từ phải cùng một danh mục, có một số điểm chung về ngữ cảnh để người chơi mô tả, NHƯNG phải có ít nhất 2-3 đặc điểm khác biệt rõ ràng (hình dáng, cách dùng, nguyên liệu, nơi xuất hiện...) để người chơi dễ phân biệt và suy luận ra gián điệp (tránh các cặp công dụng/mô tả gần như y hệt nhau như "Máy tính bảng" và "Laptop").
 2. Không dùng từ đồng nghĩa hoàn toàn hoặc từ đồng nghĩa vùng miền Bắc – Trung – Nam (ví dụ: không dùng "Xe hơi" và "Ô tô", không dùng "Cái mũ" và "Cái nón", không dùng "Quả dứa" và "Quả thơm", không dùng "Cái bát" và "Cái chén") và không dùng cặp từ quá khác biệt (ví dụ: không dùng "Cái bàn" và "Con mèo").
 3. Tuyệt đối KHÔNG dùng cặp từ cha–con hoặc từ bao hàm chung chung (ví dụ: không dùng "Trang phục" và "Đồ bơi", không dùng "Đồ uống" và "Trà sữa", không dùng "Phương tiện" và "Xe máy"). Hai từ phải ngang cấp độ cụ thể với nhau (ví dụ: "Đồ bơi" và "Đồ ngủ", "Áo dài" và "Váy cưới").
-4. Bắt buộc 100% tiếng Việt tự nhiên, KHÔNG dùng từ tiếng Anh hoặc từ vay mượn chưa Việt hóa (ví dụ: không dùng "Laptop", "Smartphone", "Tablet", "Sofa", hãy dùng "Máy tính xách tay", "Ghế dài", v.v.).
+4. Bắt buộc 100% tiếng Việt có dấu tự nhiên, KHÔNG dùng từ tiếng Anh, KHÔNG dùng từ vay mượn chưa Việt hóa, và KHÔNG dùng bản dịch tiếng Anh của từ kia (ví dụ: không dùng "Hiking", "Camping", "Laptop", "Smartphone", "Tablet", "Sofa", hãy dùng "Leo núi", "Cắm trại", "Máy tính xách tay", "Ghế dài", v.v.).
 5. Độ dài mỗi từ từ 1 đến 4 tiếng, phổ biến, quen thuộc với người Việt, không dùng từ quá hàn lâm hoặc quá tối nghĩa.
 6. Các cặp trong cùng một lô không được trùng lặp nhau.`;
 

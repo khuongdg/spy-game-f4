@@ -97,3 +97,11 @@
     transform: scaleY(-0.55);
   }
 }
+
+.no-touch-callout,
+.no-touch-callout * {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  touch-action: none;
+}

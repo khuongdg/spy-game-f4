@@ -58,7 +58,7 @@ export function GlossyButton({
       type="button"
       disabled={disabled}
       onClick={handleClick}
-      className={`relative overflow-hidden font-extrabold tracking-wide transition-all duration-100 select-none flex items-center justify-center gap-2 ${
+      className={`relative shrink-0 overflow-hidden font-extrabold tracking-wide transition-all duration-100 select-none flex items-center justify-center gap-2 ${
         fullWidth ? 'w-full' : ''
       } ${SIZE_CLASSES[size]} ${
         disabled

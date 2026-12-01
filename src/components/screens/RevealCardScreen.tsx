@@ -69,10 +69,19 @@ export function RevealCardScreen() {
             onPointerUp={handleHoldEnd}
             onPointerLeave={handleHoldEnd}
             onPointerCancel={handleHoldEnd}
+            onTouchStart={(e) => {
+              e.preventDefault();
+              handleHoldStart();
+            }}
+            onTouchEnd={(e) => {
+              e.preventDefault();
+              handleHoldEnd();
+            }}
+            onTouchCancel={handleHoldEnd}
             onContextMenu={(e) => e.preventDefault()}
             animate={{ rotateY: isHolding ? 180 : 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-            className="relative w-full h-80 preserve-3d cursor-pointer select-none touch-none"
+            className="relative w-full h-80 preserve-3d cursor-pointer no-touch-callout"
           >
             {/* Front Face (Face-Down Secret Card) */}
             <div className="absolute inset-0 backface-hidden rounded-3xl bg-gradient-to-br from-slate-800 via-indigo-900 to-slate-800 border-4 border-emerald-400/70 shadow-[0_0_35px_rgba(16,185,129,0.25)] flex flex-col items-center justify-center p-6 text-center">

@@ -32,6 +32,7 @@ interface GameState {
   setPhase: (phase: GamePhase) => void;
   updateSettings: (partial: Partial<GameSettings>) => void;
   toggleSound: () => void;
+  clearUsedWordsHistory: () => void;
 
   // Players
   addPlayer: (name: string, avatarId: number) => void;
@@ -62,6 +63,34 @@ const DEFAULT_SETTINGS: GameSettings = {
   timerDuration: 90,
   soundEnabled: true,
 };
+
+const USED_WORDS_STORAGE_KEY = 'spyfall-used-words-history';
+
+function loadPersistedUsedWords(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(USED_WORDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((w): w is string => typeof w === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePersistedUsedWords(words: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      USED_WORDS_STORAGE_KEY,
+      JSON.stringify(words.slice(-200))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function normalizeWord(word: string): string {
   return word.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -242,6 +271,13 @@ export const useGameStore = create<GameState>()(
           },
         })),
 
+      clearUsedWordsHistory: () => {
+        if (typeof window !== 'undefined') {
+          window.localStorage.removeItem(USED_WORDS_STORAGE_KEY);
+        }
+        set({ usedWords: [], keywordQueue: [] });
+      },
+
       addPlayer: (name, avatarId) =>
         set((state) => {
           const trimmed = name.trim();
@@ -290,15 +326,23 @@ export const useGameStore = create<GameState>()(
         if (!state.canStartGame()) return;
 
         const activeTopic = getActiveTopic(state.settings);
+        const mergedUsedWords = Array.from(
+          new Set([...loadPersistedUsedWords(), ...state.usedWords])
+        );
+        const usedSet = new Set(mergedUsedWords.map(normalizeWord));
         set({ isLoadingKeywords: true });
 
         let chosenPair: KeywordPair | null = null;
-        let nextQueue = state.keywordQueue;
+        let nextQueue = state.keywordQueue.filter(
+          (p) =>
+            !usedSet.has(normalizeWord(p.civilianWord)) &&
+            !usedSet.has(normalizeWord(p.spyWord))
+        );
 
         // Use cached batch if topic matches
-        if (state.cachedTopic === activeTopic && state.keywordQueue.length > 0) {
-          chosenPair = state.keywordQueue[0];
-          nextQueue = state.keywordQueue.slice(1);
+        if (state.cachedTopic === activeTopic && nextQueue.length > 0) {
+          chosenPair = nextQueue[0];
+          nextQueue = nextQueue.slice(1);
         } else {
           try {
             const res = await fetch('/api/generate-keywords', {
@@ -306,19 +350,25 @@ export const useGameStore = create<GameState>()(
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 topic: activeTopic,
-                usedWords: state.usedWords,
+                usedWords: mergedUsedWords,
               }),
             });
             if (res.ok) {
               const data = (await res.json()) as {
                 pairs: KeywordPair[];
-                source?: 'gemini' | 'openai' | 'fallback';
+                source?: 'gemini' | 'openrouter' | 'openai' | 'fallback';
               };
               if (Array.isArray(data.pairs) && data.pairs.length > 0) {
-                chosenPair = data.pairs[0];
+                const freshPairs = data.pairs.filter(
+                  (p) =>
+                    !usedSet.has(normalizeWord(p.civilianWord)) &&
+                    !usedSet.has(normalizeWord(p.spyWord))
+                );
+                const pool = freshPairs.length > 0 ? freshPairs : data.pairs;
+                chosenPair = pool[0];
                 nextQueue =
                   data.source && data.source !== 'fallback'
-                    ? data.pairs.slice(1)
+                    ? pool.slice(1)
                     : [];
               }
             }
@@ -328,7 +378,7 @@ export const useGameStore = create<GameState>()(
         }
 
         if (!chosenPair) {
-          chosenPair = getLocalFallbackPair(activeTopic, state.usedWords);
+          chosenPair = getLocalFallbackPair(activeTopic, mergedUsedWords);
         }
 
         const assignedPlayers = assignRolesToPlayers(
@@ -337,16 +387,19 @@ export const useGameStore = create<GameState>()(
           state.settings.hasMrWhite
         );
 
+        const nextUsedWords = [
+          ...mergedUsedWords,
+          chosenPair.civilianWord,
+          chosenPair.spyWord,
+        ].slice(-200);
+        savePersistedUsedWords(nextUsedWords);
+
         set({
           players: assignedPlayers,
           currentKeywordPair: chosenPair,
           keywordQueue: nextQueue,
           cachedTopic: activeTopic,
-          usedWords: [
-            ...state.usedWords,
-            chosenPair.civilianWord,
-            chosenPair.spyWord,
-          ].slice(-60),
+          usedWords: nextUsedWords,
           currentRevealIndex: 0,
           hasViewedCurrentCard: false,
           lastVotedPlayerId: null,
@@ -501,7 +554,7 @@ export const useGameStore = create<GameState>()(
           currentKeywordPair: null,
           keywordQueue: [],
           cachedTopic: null,
-          usedWords: [],
+          usedWords: loadPersistedUsedWords(),
           currentRevealIndex: 0,
           hasViewedCurrentCard: false,
           lastVotedPlayerId: null,

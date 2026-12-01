@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BookOpen, Settings, Volume2, VolumeX, X, Wifi, Users } from 'lucide-react';
+import { BookOpen, Settings, Volume2, VolumeX, X, Wifi, Users, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '@/store/useGameStore';
 import { GlossyButton } from '@/components/ui/GlossyButton';
@@ -13,6 +13,8 @@ export function HomeScreen() {
   const setPhase = useGameStore((s) => s.setPhase);
   const soundEnabled = useGameStore((s) => s.settings.soundEnabled);
   const toggleSound = useGameStore((s) => s.toggleSound);
+  const usedWordsCount = useGameStore((s) => s.usedWords.length);
+  const clearUsedWordsHistory = useGameStore((s) => s.clearUsedWordsHistory);
 
   const [showRules, setShowRules] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -251,36 +253,61 @@ export function HomeScreen() {
                 </button>
               </div>
 
-              <div className="bg-white rounded-2xl p-4 border-2 border-amber-200 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  {soundEnabled ? (
-                    <Volume2 className="w-6 h-6 text-emerald-600" />
-                  ) : (
-                    <VolumeX className="w-6 h-6 text-slate-400" />
-                  )}
+              <div className="space-y-3">
+                <div className="bg-white rounded-2xl p-4 border-2 border-amber-200 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {soundEnabled ? (
+                      <Volume2 className="w-6 h-6 text-emerald-600" />
+                    ) : (
+                      <VolumeX className="w-6 h-6 text-slate-400" />
+                    )}
+                    <div>
+                      <p className="font-extrabold text-slate-800">Âm thanh hiệu ứng</p>
+                      <p className="text-xs font-semibold text-slate-500">
+                        {soundEnabled ? 'Đang bật' : 'Đang tắt'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleSound();
+                      soundFX.click(!soundEnabled);
+                    }}
+                    className={`w-14 h-8 rounded-full p-1 transition-colors cursor-pointer ${
+                      soundEnabled ? 'bg-emerald-500' : 'bg-slate-300'
+                    }`}
+                  >
+                    <div
+                      className={`w-6 h-6 rounded-full bg-white shadow transition-transform ${
+                        soundEnabled ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="bg-white rounded-2xl p-4 border-2 border-amber-200 flex items-center justify-between gap-2">
                   <div>
-                    <p className="font-extrabold text-slate-800">Âm thanh hiệu ứng</p>
+                    <p className="font-extrabold text-slate-800 text-sm">
+                      Lịch sử từ khóa đã chơi
+                    </p>
                     <p className="text-xs font-semibold text-slate-500">
-                      {soundEnabled ? 'Đang bật' : 'Đang tắt'}
+                      Đang nhớ {usedWordsCount} từ để tránh lặp lại
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    disabled={usedWordsCount === 0}
+                    onClick={() => {
+                      soundFX.click(soundEnabled);
+                      clearUsedWordsHistory();
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-xs flex items-center gap-1 disabled:opacity-40 cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Xóa
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleSound();
-                    soundFX.click(!soundEnabled);
-                  }}
-                  className={`w-14 h-8 rounded-full p-1 transition-colors cursor-pointer ${
-                    soundEnabled ? 'bg-emerald-500' : 'bg-slate-300'
-                  }`}
-                >
-                  <div
-                    className={`w-6 h-6 rounded-full bg-white shadow transition-transform ${
-                      soundEnabled ? 'translate-x-6' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
               </div>
 
               <div className="mt-4">

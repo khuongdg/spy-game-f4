@@ -80,28 +80,28 @@ export function LobbyScreen() {
     <SkyBackground>
       <div className="bg-amber-50/95 border-4 border-amber-800 rounded-3xl p-4 shadow-2xl flex flex-col gap-3.5 max-h-[92dvh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between pb-2 border-b-2 border-amber-200">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b-2 border-amber-200 shrink-0">
           <button
             type="button"
             onClick={() => {
               soundFX.click(settings.soundEnabled);
               setPhase('HOME');
             }}
-            className="flex items-center gap-1 text-sm font-extrabold text-amber-900 bg-amber-200/80 hover:bg-amber-300 px-3 py-1.5 rounded-xl cursor-pointer"
+            className="flex items-center gap-0.5 text-xs sm:text-sm font-extrabold text-amber-900 bg-amber-200/80 hover:bg-amber-300 px-2.5 py-1.5 rounded-xl cursor-pointer whitespace-nowrap shrink-0"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4 shrink-0" />
             Quay lại
           </button>
-          <h1 className="text-base font-black text-amber-950 tracking-wide">
+          <h1 className="text-sm sm:text-base font-black text-amber-950 tracking-wide whitespace-nowrap truncate text-center">
             CHƠI CHUNG 1 MÁY
           </h1>
-          <span className="text-xs font-extrabold bg-amber-200 text-amber-900 px-2.5 py-1 rounded-full">
+          <span className="text-xs font-extrabold bg-amber-200 text-amber-900 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
             {players.length} người
           </span>
         </div>
 
         {/* Player List */}
-        <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-48 overflow-y-auto pr-1 shrink-0">
           {players.map((player, idx) => (
             <div
               key={player.id}

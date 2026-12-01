@@ -239,9 +239,10 @@ export async function POST(req: Request) {
 Quy tắc bắt buộc cho từng cặp từ khóa (civilianWord, spyWord):
 1. Hai từ phải cùng một danh mục, có một số điểm chung về ngữ cảnh để người chơi mô tả, NHƯNG phải có ít nhất 2-3 đặc điểm khác biệt rõ ràng (hình dáng, cách dùng, nguyên liệu, nơi xuất hiện...) để người chơi dễ phân biệt và suy luận ra gián điệp (tránh các cặp công dụng/mô tả gần như y hệt nhau như "Máy tính bảng" và "Laptop").
 2. Không dùng từ đồng nghĩa hoàn toàn (ví dụ: không dùng "Xe hơi" và "Ô tô") và không dùng cặp từ quá khác biệt (ví dụ: không dùng "Cái bàn" và "Con mèo").
-3. Bắt buộc 100% tiếng Việt tự nhiên, KHÔNG dùng từ tiếng Anh hoặc từ vay mượn chưa Việt hóa (ví dụ: không dùng "Laptop", "Smartphone", "Tablet", "Sofa", hãy dùng "Máy tính xách tay", "Ghế dài", v.v.).
-4. Độ dài mỗi từ từ 1 đến 4 tiếng, phổ biến, quen thuộc với người Việt, không dùng từ quá hàn lâm hoặc quá tối nghĩa.
-5. Các cặp trong cùng một lô không được trùng lặp nhau.`;
+3. Tuyệt đối KHÔNG dùng cặp từ cha–con hoặc từ bao hàm chung chung (ví dụ: không dùng "Trang phục" và "Đồ bơi", không dùng "Đồ uống" và "Trà sữa", không dùng "Phương tiện" và "Xe máy"). Hai từ phải ngang cấp độ cụ thể với nhau (ví dụ: "Đồ bơi" và "Đồ ngủ", "Áo dài" và "Váy cưới").
+4. Bắt buộc 100% tiếng Việt tự nhiên, KHÔNG dùng từ tiếng Anh hoặc từ vay mượn chưa Việt hóa (ví dụ: không dùng "Laptop", "Smartphone", "Tablet", "Sofa", hãy dùng "Máy tính xách tay", "Ghế dài", v.v.).
+5. Độ dài mỗi từ từ 1 đến 4 tiếng, phổ biến, quen thuộc với người Việt, không dùng từ quá hàn lâm hoặc quá tối nghĩa.
+6. Các cặp trong cùng một lô không được trùng lặp nhau.`;
 
   const prompt = `${topicInstruction}
 ${usedWordsText}`;

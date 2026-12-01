@@ -38,6 +38,27 @@ function isPureVietnamese(word: string): boolean {
   return true;
 }
 
+const SYNONYM_GROUPS: string[][] = [
+  ['cái dù', 'cái ô', 'dù', 'ô'],
+  ['cái mũ', 'cái nón', 'mũ', 'nón'],
+  ['xe hơi', 'ô tô', 'xe ô tô'],
+  ['quả dứa', 'quả thơm', 'trái thơm', 'trái dứa'],
+  ['cái bát', 'cái chén', 'bát', 'chén'],
+  ['cái thìa', 'cái muỗng', 'thìa', 'muỗng'],
+  ['quả bắp', 'trái bắp', 'bắp', 'ngô', 'bắp ngô'],
+  ['con lợn', 'con heo', 'lợn', 'heo'],
+  ['mì tôm', 'mì gói', 'mì ăn liền'],
+  ['hoa quả', 'trái cây'],
+  ['bố', 'ba', 'cha', 'tía'],
+  ['mẹ', 'má', 'u', 'bầm'],
+];
+
+function areRegionalSynonyms(wordA: string, wordB: string): boolean {
+  const a = wordA.trim().toLowerCase();
+  const b = wordB.trim().toLowerCase();
+  return SYNONYM_GROUPS.some((group) => group.includes(a) && group.includes(b));
+}
+
 function sanitizePairs(raw: unknown): KeywordPair[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -49,7 +70,11 @@ function sanitizePairs(raw: unknown): KeywordPair[] {
         isPureVietnamese((p as KeywordPair).civilianWord) &&
         isPureVietnamese((p as KeywordPair).spyWord) &&
         (p as KeywordPair).civilianWord.trim().toLowerCase() !==
-          (p as KeywordPair).spyWord.trim().toLowerCase()
+          (p as KeywordPair).spyWord.trim().toLowerCase() &&
+        !areRegionalSynonyms(
+          (p as KeywordPair).civilianWord,
+          (p as KeywordPair).spyWord
+        )
     )
     .map((p) => ({
       civilianWord: p.civilianWord.trim(),
@@ -179,7 +204,7 @@ async function generateWithOpenAICompatible(
           messages: [
             {
               role: 'system',
-              content: `${systemInstruction}\nTrả về JSON hợp lệ theo đúng cấu trúc: {"pairs": [{"civilianWord": "...", "spyWord": "..."}]}`,
+              content: `${systemInstruction}\nTrả về JSON hợp lệ theo đúng cấu trúc: {"pairs": [{"civilianWord": "...", "spyWord": "...", "difference": "Nêu ngắn gọn điểm khác biệt vật lý/chức năng chứng minh 2 từ KHÔNG phải 1 vật"}]}`,
             },
             {
               role: 'user',
@@ -256,7 +281,7 @@ export async function POST(req: Request) {
   const systemInstruction = `Bạn là chuyên gia thiết kế từ khóa cho trò chơi suy luận xã hội Undercover / Spyfall bằng tiếng Việt.
 Quy tắc bắt buộc cho từng cặp từ khóa (civilianWord, spyWord):
 1. Hai từ phải cùng một danh mục, có một số điểm chung về ngữ cảnh để người chơi mô tả, NHƯNG phải có ít nhất 2-3 đặc điểm khác biệt rõ ràng (hình dáng, cách dùng, nguyên liệu, nơi xuất hiện...) để người chơi dễ phân biệt và suy luận ra gián điệp (tránh các cặp công dụng/mô tả gần như y hệt nhau như "Máy tính bảng" và "Laptop").
-2. Không dùng từ đồng nghĩa hoàn toàn hoặc từ đồng nghĩa vùng miền Bắc – Trung – Nam (ví dụ: không dùng "Xe hơi" và "Ô tô", không dùng "Cái mũ" và "Cái nón", không dùng "Quả dứa" và "Quả thơm", không dùng "Cái bát" và "Cái chén") và không dùng cặp từ quá khác biệt (ví dụ: không dùng "Cái bàn" và "Con mèo").
+2. TUYỆT ĐỐI KHÔNG dùng từ đồng nghĩa hoàn toàn hoặc từ đồng nghĩa vùng miền Bắc – Trung – Nam (ví dụ: không dùng "Cái dù" và "Cái ô", "Xe hơi" và "Ô tô", "Cái mũ" và "Cái nón", "Quả dứa" và "Quả thơm", "Cái bát" và "Cái chén", "Cái thìa" và "Cái muỗng", "Con heo" và "Con lợn"). Nếu hai từ chỉ là tên gọi khác nhau của CÙNG 1 VẬT thì phải loại bỏ ngay. Không dùng cặp từ quá khác biệt (ví dụ: không dùng "Cái bàn" và "Con mèo").
 3. Tuyệt đối KHÔNG dùng cặp từ cha–con, từ ghép chung chung hoặc danh từ nhóm bao hàm nhau (ví dụ: không dùng "Cây cảnh" và "Cây xanh", "Bánh ngọt" và "Bánh quy", "Trang phục" và "Đồ bơi", "Trái cây" và "Quả xoài", "Đồ uống" và "Trà sữa", "Phương tiện" và "Xe máy",...). Cả hai từ đều phải là tên gọi CỤ THỂ, ĐỘC LẬP và ngang cấp với nhau (ví dụ: "Cây xương rồng" và "Cây sen đá", "Bánh kem" và "Bánh quy", "Đồ bơi" và "Đồ ngủ", "Áo dài" và "Váy cưới",...).
 4. Bắt buộc 100% tiếng Việt có dấu tự nhiên, KHÔNG dùng từ tiếng Anh, KHÔNG dùng từ vay mượn chưa Việt hóa, và KHÔNG dùng bản dịch tiếng Anh của từ kia (ví dụ: không dùng "Hiking", "Camping", "Laptop", "Smartphone", "Tablet", "Sofa", hãy dùng "Leo núi", "Cắm trại", "Máy tính xách tay", "Ghế dài", v.v.).
 5. Độ dài mỗi từ từ 1 đến 4 tiếng, phổ biến, quen thuộc với người Việt, không dùng từ quá hàn lâm hoặc quá tối nghĩa.

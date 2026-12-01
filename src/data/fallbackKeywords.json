@@ -1,0 +1,43 @@
+{
+  "Ẩm thực": [
+    { "civilianWord": "Bún bò Huế", "spyWord": "Phở bò" },
+    { "civilianWord": "Bánh mì", "spyWord": "Xôi xéo" },
+    { "civilianWord": "Cơm tấm", "spyWord": "Cơm gà" },
+    { "civilianWord": "Trà sữa", "spyWord": "Cà phê sữa đá" },
+    { "civilianWord": "Bánh xèo", "spyWord": "Bánh khọt" },
+    { "civilianWord": "Lẩu Thái", "spyWord": "Lẩu riêu cua" }
+  ],
+  "Địa danh": [
+    { "civilianWord": "Hồ Gươm", "spyWord": "Hồ Tây" },
+    { "civilianWord": "Đà Lạt", "spyWord": "Sa Pa" },
+    { "civilianWord": "Vịnh Hạ Long", "spyWord": "Đảo Phú Quốc" },
+    { "civilianWord": "Phố cổ Hội An", "spyWord": "Cố đô Huế" },
+    { "civilianWord": "Chợ Bến Thành", "spyWord": "Chợ Đồng Xuân" },
+    { "civilianWord": "Cầu Rồng", "spyWord": "Cầu Vàng" }
+  ],
+  "Đồ vật": [
+    { "civilianWord": "Quạt máy", "spyWord": "Điều hòa" },
+    { "civilianWord": "Bàn chải đánh răng", "spyWord": "Lược chải tóc" },
+    { "civilianWord": "Gối ôm", "spyWord": "Chăn bông" },
+    { "civilianWord": "Điện thoại", "spyWord": "Máy tính bảng" },
+    { "civilianWord": "Kính râm", "spyWord": "Kính cận" },
+    { "civilianWord": "Bình giữ nhiệt", "spyWord": "Ly thủy tinh" }
+  ],
+  "Nghề nghiệp": [
+    { "civilianWord": "Bác sĩ", "spyWord": "Y tá" },
+    { "civilianWord": "Giáo viên", "spyWord": "Gia sư" },
+    { "civilianWord": "Đầu bếp", "spyWord": "Thợ làm bánh" },
+    { "civilianWord": "Phi công", "spyWord": "Tiếp viên hàng không" },
+    { "civilianWord": "Cảnh sát", "spyWord": "Bảo vệ" },
+    { "civilianWord": "Nhiếp ảnh gia", "spyWord": "Quay phim" }
+  ],
+  "Động vật": [
+    { "civilianWord": "Con mèo", "spyWord": "Con hổ" },
+    { "civilianWord": "Con chó", "spyWord": "Con sói" },
+    { "civilianWord": "Cá heo", "spyWord": "Cá voi" },
+    { "civilianWord": "Con ong", "spyWord": "Con bướm" },
+    { "civilianWord": "Chim cánh cụt", "spyWord": "Chim hải âu" },
+    { "civilianWord": "Con thỏ", "spyWord": "Con chuột hamster" }
+  ]
+}
+

@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer utilities {
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+  .backface-hidden {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .rotate-y-180 {
+    transform: rotateY(180deg);
+  }
+}
+
+.cartoon-title {
+  text-shadow:
+    0 3px 0 #7c2d12,
+    -2px -2px 0 #7c2d12,
+    2px -2px 0 #7c2d12,
+    -2px 2px 0 #7c2d12,
+    2px 2px 0 #7c2d12,
+    0 6px 12px rgba(0, 0, 0, 0.35);
+}
+
+.cartoon-subtitle {
+  text-shadow:
+    0 2px 0 #1e3a8a,
+    -1.5px -1.5px 0 #1e3a8a,
+    1.5px -1.5px 0 #1e3a8a,
+    -1.5px 1.5px 0 #1e3a8a,
+    1.5px 1.5px 0 #1e3a8a;
+}
+
+.sunburst-red {
+  background: repeating-conic-gradient(
+    from 0deg,
+    #991b1b 0deg 12deg,
+    #7f1d1d 12deg 24deg
+  );
+}
+
+@keyframes cloudDrift {
+  0% {
+    transform: translateX(-18vw);
+  }
+  100% {
+    transform: translateX(118vw);
+  }
+}
+
+@keyframes birdFlyRight {
+  0% {
+    transform: translate(-12vw, 0px);
+  }
+  25% {
+    transform: translate(22vw, -18px);
+  }
+  50% {
+    transform: translate(55vw, 8px);
+  }
+  75% {
+    transform: translate(88vw, -14px);
+  }
+  100% {
+    transform: translate(118vw, 4px);
+  }
+}
+
+@keyframes birdFlyLeft {
+  0% {
+    transform: translate(115vw, 0px) scaleX(-1);
+  }
+  30% {
+    transform: translate(75vw, 14px) scaleX(-1);
+  }
+  65% {
+    transform: translate(35vw, -12px) scaleX(-1);
+  }
+  100% {
+    transform: translate(-15vw, 6px) scaleX(-1);
+  }
+}
+
+@keyframes wingFlap {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(-0.55);
+  }
+}

@@ -59,23 +59,41 @@ function areRegionalSynonyms(wordA: string, wordB: string): boolean {
   return SYNONYM_GROUPS.some((group) => group.includes(a) && group.includes(b));
 }
 
+function hasSharedRootWord(wordA: string, wordB: string): boolean {
+  const tokensA = wordA.trim().toLowerCase().split(/\s+/);
+  const tokensB = wordB.trim().toLowerCase().split(/\s+/);
+
+  // Loại bỏ các cặp từ ghép (>= 2 tiếng) bị trùng từ gốc (VD: "Máy tính để bàn" vs "Máy tính xách tay", "Trà đào" vs "Trà vải")
+  if (tokensA.length >= 2 && tokensB.length >= 2) {
+    const common = tokensA.filter((t) => tokensB.includes(t));
+    if (common.length >= 1) return true;
+  }
+  return false;
+}
+
 function sanitizePairs(raw: unknown): KeywordPair[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter(
-      (p): p is KeywordPair =>
-        Boolean(p) &&
-        typeof (p as KeywordPair).civilianWord === 'string' &&
-        typeof (p as KeywordPair).spyWord === 'string' &&
-        isPureVietnamese((p as KeywordPair).civilianWord) &&
-        isPureVietnamese((p as KeywordPair).spyWord) &&
-        (p as KeywordPair).civilianWord.trim().toLowerCase() !==
-          (p as KeywordPair).spyWord.trim().toLowerCase() &&
-        !areRegionalSynonyms(
-          (p as KeywordPair).civilianWord,
-          (p as KeywordPair).spyWord
-        )
-    )
+    .filter((p): p is KeywordPair => {
+      if (
+        !p ||
+        typeof (p as KeywordPair).civilianWord !== 'string' ||
+        typeof (p as KeywordPair).spyWord !== 'string'
+      ) {
+        return false;
+      }
+
+      const cw = (p as KeywordPair).civilianWord.trim();
+      const sw = (p as KeywordPair).spyWord.trim();
+
+      return (
+        isPureVietnamese(cw) &&
+        isPureVietnamese(sw) &&
+        cw.toLowerCase() !== sw.toLowerCase() &&
+        !areRegionalSynonyms(cw, sw) &&
+        !hasSharedRootWord(cw, sw)
+      );
+    })
     .map((p) => ({
       civilianWord: p.civilianWord.trim(),
       spyWord: p.spyWord.trim(),
@@ -128,13 +146,13 @@ async function generateWithGemini(
                 spyWord: {
                   type: Type.STRING,
                   description:
-                    'Từ khóa thứ hai tương đồng nhưng khác biệt bằng tiếng Việt',
+                    'Từ khóa thứ hai cùng nhóm ngữ cảnh nhưng khác biệt rõ nét bằng tiếng Việt',
                 },
               },
               required: ['civilianWord', 'spyWord'],
             },
           },
-          temperature: 0.9,
+          temperature: 0.85,
         },
       });
 
@@ -204,7 +222,7 @@ async function generateWithOpenAICompatible(
           messages: [
             {
               role: 'system',
-              content: `${systemInstruction}\nTrả về JSON hợp lệ theo đúng cấu trúc: {"pairs": [{"civilianWord": "...", "spyWord": "...", "difference": "Nêu ngắn gọn điểm khác biệt vật lý/chức năng chứng minh 2 từ KHÔNG phải 1 vật"}]}`,
+              content: `${systemInstruction}\nTrả về JSON hợp lệ theo đúng cấu trúc: {"pairs": [{"civilianWord": "...", "spyWord": "...", "difference": "Nêu ngắn gọn điểm khác biệt vật lý/chức năng chứng minh 2 từ KHÔNG phải biến thể của nhau"}]}`,
             },
             {
               role: 'user',
@@ -275,17 +293,20 @@ export async function POST(req: Request) {
 
   const topicInstruction =
     topic === 'Ngẫu nhiên'
-      ? 'Hãy tự chọn ngẫu nhiên 6 chủ đề đa dạng, thú vị khác nhau (ví dụ: đời sống, giải trí, thiên nhiên, công nghệ, thể thao, ẩm thực, địa danh...) — mỗi cặp từ khóa thuộc một chủ đề bất kỳ.'
-      : `Hãy tạo chính xác 6 cặp từ khóa tiếng Việt thú vị thuộc chủ đề: "${topic}".`;
+      ? 'Hãy tự chọn ngẫu nhiên 8 chủ đề đa dạng, thú vị khác nhau (ví dụ: đời sống, giải trí, thiên nhiên, công nghệ, thể thao, ẩm thực, địa danh...) — mỗi cặp từ khóa thuộc một chủ đề bất kỳ.'
+      : `Hãy tạo chính xác 8 cặp từ khóa tiếng Việt thú vị thuộc chủ đề: "${topic}".`;
 
   const systemInstruction = `Bạn là chuyên gia thiết kế từ khóa cho trò chơi suy luận xã hội Undercover / Spyfall bằng tiếng Việt.
 Quy tắc bắt buộc cho từng cặp từ khóa (civilianWord, spyWord):
-1. Hai từ phải cùng một danh mục, có một số điểm chung về ngữ cảnh để người chơi mô tả, NHƯNG phải có ít nhất 2-3 đặc điểm khác biệt rõ ràng (hình dáng, cách dùng, nguyên liệu, nơi xuất hiện...) để người chơi dễ phân biệt và suy luận ra gián điệp (tránh các cặp công dụng/mô tả gần như y hệt nhau như "Máy tính bảng" và "Laptop").
-2. TUYỆT ĐỐI KHÔNG dùng từ đồng nghĩa hoàn toàn hoặc từ đồng nghĩa vùng miền Bắc – Trung – Nam (ví dụ: không dùng "Cái dù" và "Cái ô", "Xe hơi" và "Ô tô", "Cái mũ" và "Cái nón", "Quả dứa" và "Quả thơm", "Cái bát" và "Cái chén", "Cái thìa" và "Cái muỗng", "Con heo" và "Con lợn"). Nếu hai từ chỉ là tên gọi khác nhau của CÙNG 1 VẬT thì phải loại bỏ ngay. Không dùng cặp từ quá khác biệt (ví dụ: không dùng "Cái bàn" và "Con mèo").
-3. Tuyệt đối KHÔNG dùng cặp từ cha–con, từ ghép chung chung hoặc danh từ nhóm bao hàm nhau (ví dụ: không dùng "Cây cảnh" và "Cây xanh", "Bánh ngọt" và "Bánh quy", "Trang phục" và "Đồ bơi", "Trái cây" và "Quả xoài", "Đồ uống" và "Trà sữa", "Phương tiện" và "Xe máy",...). Cả hai từ đều phải là tên gọi CỤ THỂ, ĐỘC LẬP và ngang cấp với nhau (ví dụ: "Cây xương rồng" và "Cây sen đá", "Bánh kem" và "Bánh quy", "Đồ bơi" và "Đồ ngủ", "Áo dài" và "Váy cưới",...).
-4. Bắt buộc 100% tiếng Việt có dấu tự nhiên, KHÔNG dùng từ tiếng Anh, KHÔNG dùng từ vay mượn chưa Việt hóa, và KHÔNG dùng bản dịch tiếng Anh của từ kia (ví dụ: không dùng "Hiking", "Camping", "Laptop", "Smartphone", "Tablet", "Sofa", hãy dùng "Leo núi", "Cắm trại", "Máy tính xách tay", "Ghế dài", v.v.).
-5. Độ dài mỗi từ từ 1 đến 4 tiếng, phổ biến, quen thuộc với người Việt, không dùng từ quá hàn lâm hoặc quá tối nghĩa.
-6. Các cặp trong cùng một lô không được trùng lặp nhau.`;
+1. ĐỘ TƯƠNG ĐỒNG VỪA PHẢI (50-60% giống nhau, 40-50% khác biệt): Hai từ phải thuộc CÙNG MỘT NHÓM NGỮ CẢNH để người chơi mô tả chung chung được, NHƯNG KHÔNG ĐƯỢC là biến thể trực tiếp hay anh em ruột của nhau, phải có ít nhất 2-3 đặc điểm khác biệt rõ rệt về hình dáng, nguyên liệu, cách dùng hoặc trải nghiệm để người chơi suy luận ra gián điệp.
+   - Ví dụ TỐT (chuẩn độ khó): "Cà phê" và "Trà sữa", "Rạp chiếu phim" và "Sân khấu kịch", "Kính râm" và "Kính cận", "Đàn ghi-ta" và "Đàn dương cầm", "Hồ bơi" và "Bãi biển".
+   - Ví dụ XẤU (quá sát, cấm dùng): "Máy tính để bàn" và "Máy tính xách tay", "Bút bi" và "Bút chì", "Áo thun" và "Áo polo".
+2. TUYỆT ĐỐI KHÔNG TRÙNG TỪ GỐC HOẶC LẶP CHỮ: Hai từ ghép không được chung từ khóa chính (cấm "Máy tính để bàn" - "Máy tính xách tay", cấm "Trà đào" - "Trà vải", cấm "Bánh kem" - "Bánh quy", cấm "Sữa tươi" - "Sữa chua"). Hai từ phải có tên gọi độc lập hoàn toàn.
+3. TUYỆT ĐỐI KHÔNG dùng từ đồng nghĩa hoàn toàn hoặc từ đồng nghĩa vùng miền Bắc – Trung – Nam (ví dụ: cấm "Cái dù" - "Cái ô", "Xe hơi" - "Ô tô", "Cái mũ" - "Cái nón", "Quả dứa" - "Quả thơm", "Cái bát" - "Cái chén", "Cái thìa" - "Cái muỗng", "Con heo" - "Con lợn"). Cũng không dùng cặp từ quá khác biệt (ví dụ: "Cái bàn" - "Con mèo").
+4. Tuyệt đối KHÔNG dùng cặp từ cha–con, từ ghép chung chung hoặc danh từ nhóm bao hàm nhau (ví dụ: cấm "Cây cảnh" - "Cây xanh", "Trang phục" - "Đồ bơi", "Trái cây" - "Quả xoài", "Đồ uống" - "Trà sữa", "Phương tiện" - "Xe máy"). Cả hai từ đều phải là danh từ CỤ THỂ và ngang cấp với nhau.
+5. Bắt buộc 100% tiếng Việt có dấu tự nhiên, KHÔNG dùng từ tiếng Anh, KHÔNG dùng từ vay mượn chưa Việt hóa (cấm "Hiking", "Camping", "Laptop", "Smartphone", "Tablet", "Sofa"...).
+6. Độ dài mỗi từ từ 1 đến 4 tiếng, phổ biến, quen thuộc với người Việt.
+7. Các cặp trong cùng một lô không được trùng lặp nhau.`;
 
   const prompt = `${topicInstruction}
 ${usedWordsText}`;
